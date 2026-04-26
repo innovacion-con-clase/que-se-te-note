@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Devocional: Que se te Note</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-main: #f8fafc;
+            --text-title: #0f172a;
+            --text-body: #334155;
+            --card-bg: #ffffff;
+            --card-border: #f1f5f9;
+            --glass-bg: rgba(255, 255, 255, 0.8);
+            --accent: #10b981;
+            --accent-light: rgba(16, 185, 129, 0.1);
+            --nav-btn: #94a3b8;
+        }
+
+        .dark-mode {
+            --bg-main: #020617;
+            --text-title: #f8fafc;
+            --text-body: #94a3b8;
+            --card-bg: #0f172a;
+            --card-border: #1e293b;
+            --glass-bg: rgba(2, 6, 23, 0.9);
+            --accent: #34d399;
+            --accent-light: rgba(52, 211, 153, 0.15);
+            --nav-btn: #475569;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-body);
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+            transition: background-color 0.4s ease, color 0.4s ease;
+            line-height: 1.6;
+        }
+
+        h1, h2, h3, h4, .font-heading { font-family: 'Outfit', sans-serif; color: var(--text-title); }
+        .bible-font { font-family: 'Lora', serif; }
+
+        .glass {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+        }
+
+        .moment-section {
+            display: none;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: all 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .moment-section.active { display: block; opacity: 1; transform: translateY(0); }
+
+        .verse-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 24px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            overflow: hidden;
+            margin-bottom: 1rem;
+        }
+        .verse-card.open { border-color: var(--accent); box-shadow: 0 10px 25px -5px rgba(16, 185, 129, 0.1); }
+        .verse-content-wrapper {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.5s ease-in-out;
+        }
+        .verse-card.open .verse-content-wrapper { max-height: 1000px; }
+        .chevron { transition: transform 0.3s ease; }
+        .verse-card.open .chevron { transform: rotate(180deg); }
+
+        .main-verse-card {
+            background: linear-gradient(var(--card-bg), var(--card-bg)) padding-box,
+                        linear-gradient(135deg, var(--accent), #3b82f6) border-box;
+            border: 2px solid transparent;
+            box-shadow: 0 15px 35px -10px rgba(16, 185, 129, 0.2);
+        }
+
+        .highlight-text {
+            background: var(--accent-light);
+            color: var(--accent);
+            padding: 0 4px;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+
+        /* Fruit Grid */
+        .fruit-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+        }
+        .fruit-item {
+            aspect-ratio: 1/1;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            transition: all 0.3s ease;
+            padding: 8px;
+            cursor: pointer;
+        }
+        .fruit-item:active { transform: scale(0.95); }
+        .fruit-item.active {
+            background: var(--accent);
+            color: white;
+            border-color: var(--accent);
+            box-shadow: 0 10px 20px rgba(16, 185, 129, 0.3);
+        }
+        .fruit-item.active .fruit-label { color: white; }
+        .fruit-icon { font-size: 24px; margin-bottom: 4px; }
+        .fruit-label { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-title); }
+
+        #progressBar { height: 4px; border-radius: 0 2px 2px 0; transition: width 0.5s cubic-bezier(0.65, 0, 0.35, 1); }
+
+        .safe-bottom { padding-bottom: calc(1.5rem + env(safe-area-inset-bottom)); }
+
+        .share-fab {
+            position: fixed; bottom: 100px; right: 20px; z-index: 100;
+            background: var(--accent); color: white; width: 56px; height: 56px;
+            border-radius: 20px; display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 8px 20px rgba(16, 185, 129, 0.3); cursor: pointer; border: none;
+            transition: all 0.3s ease;
+        }
+        .share-fab:active { transform: scale(0.9); }
+
+        .text-justify { text-align: justify; text-justify: inter-word; }
+
+        .card-reveal {
+            animation: cardReveal 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        @keyframes cardReveal {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="pb-24 antialiased">
+
+    <!-- Header -->
+    <header class="fixed top-0 left-0 right-0 z-50 glass border-b border-slate-100 dark:border-slate-800 transition-all duration-300">
+        <div class="max-w-md mx-auto px-6 py-4 flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-lg bg-emerald-500 flex items-center justify-center text-white font-black text-sm">Q</div>
+                <div>
+                    <h1 class="text-lg font-black tracking-tight leading-none">Que se te Note</h1>
+                    <p class="text-[9px] text-emerald-600 font-extrabold uppercase tracking-widest mt-0.5">La Casa de Juanita</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="toggleTheme()" class="p-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 transition-all hover:scale-105 active:scale-95" id="themeBtn">
+                    <svg id="themeIcon" class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Share FAB -->
+    <button onclick="openShare()" class="share-fab">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 100-2.684 3 3 0 000 2.684zm0 12.684a3 3 0 100-2.684 3 3 0 000 2.684z"></path></svg>
+    </button>
+
+    <!-- Progress Bar -->
+    <div class="fixed top-[65px] left-0 right-0 z-50 h-1 bg-slate-100 dark:bg-slate-900/50">
+        <div id="progressBar" class="bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.5)]" style="width: 10%"></div>
+    </div>
+
+    <main class="max-w-md mx-auto px-6 pt-24 space-y-12">
+        
+        <!-- 1. PORTADA -->
+        <section id="moment-intro" class="moment-section active">
+            <div class="rounded-[48px] overflow-hidden shadow-2xl mb-10 card-reveal relative group">
+                <img src="https://i.imgur.com/9oYJzms.jpeg" alt="Portada" class="w-full h-auto object-cover transform transition-transform duration-700 group-hover:scale-105" id="portadaImg">
+                <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent"></div>
+                <div class="absolute bottom-8 left-8 right-8 text-white">
+                    <span class="text-[10px] font-black uppercase tracking-[0.3em] opacity-80">Reflexión Diaria</span>
+                    <h2 class="text-3xl font-black leading-tight">Que se te Note.</h2>
+                </div>
+            </div>
+
+            <div class="space-y-8">
+                <div class="bg-white dark:bg-slate-900 rounded-[32px] p-8 border border-slate-100 dark:border-slate-800 shadow-sm text-justify">
+                    <p class="text-slate-600 dark:text-slate-400 leading-relaxed">
+                        En la sesión anterior, aprendimos que la <span class="highlight-text">renovación del entendimiento</span> nos libera del miedo. 
+                    </p>
+                    <p class="mt-4 text-slate-500 dark:text-slate-400">
+                        Hoy daremos el siguiente paso: descubrir cómo esa transformación produce un carácter que refleja a Jesús y que, simplemente, <span class="font-bold">se nota</span>.
+                    </p>
+                </div>
+
+                <button onclick="showMoment('story')" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-6 rounded-[28px] shadow-xl shadow-emerald-200 dark:shadow-none flex items-center justify-center gap-3 transition-all active:scale-[0.98]">
+                    Iniciar con una Historia
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M17 8l4 4m0 0l-4 4m4-4H3"></path></svg>
+                </button>
+            </div>
+        </section>
+
+        <!-- 2. HISTORIA: Las Dos Aldeas -->
+        <section id="moment-story" class="moment-section">
+            <div class="mb-8">
+                <span class="text-emerald-500 font-black text-[10px] uppercase tracking-[0.3em]">RELATO DE SABIDURÍA</span>
+                <h2 class="text-3xl font-black leading-tight">Las Dos Aldeas</h2>
+            </div>
+
+            <div class="space-y-8">
+                <div class="relative bg-white dark:bg-slate-900 rounded-[40px] p-8 border border-slate-100 dark:border-slate-800 shadow-sm text-justify">
+                    <div class="absolute -top-4 -left-4 w-12 h-12 bg-emerald-500 rounded-2xl flex items-center justify-center text-white text-2xl shadow-lg shadow-emerald-200">“</div>
+                    <div class="space-y-6 text-slate-600 dark:text-slate-400 bible-font text-[17px] leading-relaxed">
+                        <p>Un sabio visitó dos aldeas. En la primera, los habitantes hablaban todo el día sobre la paz, la caridad y el amor al prójimo; tenían muros llenos de leyes hermosas. Sin embargo, el sabio vio que los ancianos estaban solos y los niños peleaban por comida.</p>
+                        <p>En la segunda aldea, la gente era silenciosa y trabajadora. No había grandes discursos. Pero el sabio notó que las puertas no tenían llaves, los graneros estaban abiertos para los necesitados y todos trabajaban juntos en la cosecha del vecino enfermo.</p>
+                        <p class="font-bold text-slate-900 dark:text-white italic">El sabio concluyó: "No necesito preguntar qué creen en esta aldea; sus frutos me dicen todo lo que necesito saber".</p>
+                    </div>
+                </div>
+
+                <div class="bg-amber-600 rounded-[32px] p-8 text-white shadow-xl">
+                    <p class="text-xs font-black uppercase tracking-widest mb-2 opacity-80">Punto clave:</p>
+                    <p class="text-xl font-bold leading-tight text-center">La fe o los valores que no se traducen en servicio comunitario son solo ruido.</p>
+                </div>
+
+                <button onclick="showMoment('scripture')" class="w-full bg-slate-900 text-white font-bold py-6 rounded-[28px] flex items-center justify-center gap-3 active:scale-95 transition-transform">
+                    Explorar la Identidad
+                </button>
+            </div>
+        </section>
+
+        <!-- 3. IDENTIDAD: Mateo 7:15-16 -->
+        <section id="moment-scripture" class="moment-section">
+            <div class="mb-8">
+                <span class="text-emerald-500 font-black text-[10px] uppercase tracking-[0.3em]">LA BASE BÍBLICA</span>
+                <h2 class="text-3xl font-black leading-tight">Por sus frutos...</h2>
+            </div>
+
+            <div class="space-y-6">
+                <div class="verse-card main-verse-card open">
+                    <div class="flex justify-between items-center px-6 py-5">
+                        <span class="text-[10px] font-black uppercase tracking-widest text-amber-500 dark:text-amber-400">Mateo 7:15-16</span>
+                    </div>
+                    <div class="px-8 pb-8 italic bible-font text-2xl text-justify text-slate-700 dark:text-white">
+                        «Guardaos de los falsos profetas, que vienen a vosotros con vestidos de ovejas, pero por dentro son lobos rapaces. Por sus <span class="text-emerald-600 dark:text-emerald-400 font-bold">frutos</span> los conoceréis».
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 rounded-[32px] p-8 border border-slate-100 dark:border-slate-800 shadow-sm text-justify">
+                    <p class="text-slate-600 dark:text-slate-400 leading-relaxed">
+                        Jesús nos da un criterio de discernimiento que no falla: el fruto. La apariencia puede engañar, el discurso puede persuadir, pero el fruto revela la esencia.
+                    </p>
+                </div>
+
+                <button onclick="showMoment(1)" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-6 rounded-[28px] shadow-xl flex items-center justify-center gap-3 active:scale-95 transition-transform">
+                    Ver el Fruto del Espíritu
+                </button>
+            </div>
+        </section>
+
+        <!-- 4. MOMENTO 01: Carácter e Identidad (Gálatas 5) -->
+        <section id="moment-1" class="moment-section">
+            <div class="mb-8">
+                <span class="text-emerald-500 font-black text-[10px] uppercase tracking-[0.3em]">MOMENTO 01</span>
+                <h2 class="text-3xl font-black leading-tight">Carácter e Identidad</h2>
+            </div>
+
+            <div class="space-y-6">
+                <div class="text-slate-600 dark:text-slate-400 leading-relaxed text-[17px] space-y-4 text-justify">
+                    <p>El fruto del Espíritu es la evidencia de que estamos permitiendo que Dios gobierne nuestro interior. Aquí es donde <span class="highlight-text">se nos nota</span> Su presencia.</p>
+                </div>
+
+                <!-- Card de Dones (1 Corintios 12) -->
+                <div class="verse-card" onclick="toggleVerse(this)">
+                    <div class="flex justify-between items-center px-6 py-4">
+                        <span class="text-[9px] font-black uppercase tracking-widest text-blue-500 dark:text-blue-400">Dones • 1 Corintios 12:4-7</span>
+                        <svg class="chevron w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"></path></svg>
+                    </div>
+                    <div class="verse-content-wrapper">
+                        <div class="px-8 pb-6 italic bible-font text-base text-justify text-slate-500 dark:text-slate-300">
+                            «Ahora bien, hay diversidad de <span class="text-blue-600 dark:text-blue-400 font-bold">dones</span>, pero el Espíritu es el mismo... Pero a cada uno le es dada la manifestación del Espíritu para provecho».
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card de Gálatas 5 -->
+                <div class="verse-card main-verse-card" onclick="toggleVerse(this)">
+                    <div class="flex justify-between items-center px-6 py-5">
+                        <span class="text-[10px] font-black uppercase tracking-widest">Gálatas 5:22-23</span>
+                        <div class="flex items-center gap-4">
+                            <div class="flex bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg text-[9px] font-bold" onclick="event.stopPropagation()">
+                                <button onclick="setVersion('RVR')" class="btn-rvr px-2 py-1 rounded-md transition-all bg-white shadow-sm text-emerald-700 dark:bg-slate-700 dark:text-emerald-300">RVR</button>
+                                <button onclick="setVersion('NTV')" class="btn-ntv px-2 py-1 rounded-md transition-all text-slate-400">NTV</button>
+                            </div>
+                            <svg class="chevron w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"></path></svg>
+                        </div>
+                    </div>
+                    <div class="verse-content-wrapper">
+                        <div class="px-8 pb-8 italic bible-font text-xl text-justify version-content dark:text-white" 
+                             data-rvr="«Mas el fruto del Espíritu es amor, gozo, paz, paciencia, benignidad, bondad, fe, mansedumbre, templanza; contra tales cosas no hay ley»."
+                             data-ntv="«En cambio, el fruto del Espíritu es amor, alegría, paz, paciencia, amabilidad, bondad, fidelidad, humildad y dominio propio. ¡No existen leyes contra esas cosas!»">
+                             «Mas el fruto del Espíritu es amor...»
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-8">
+                    <button onclick="showMoment(2)" class="w-full bg-slate-900 text-white font-bold py-6 rounded-[28px] flex items-center justify-center gap-3 active:scale-95 transition-transform">
+                        Ver las 9 Dimensiones
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. MOMENTO 02: Las 9 Dimensiones (Definiciones de la Fuente) -->
+        <section id="moment-2" class="moment-section">
+            <div class="mb-8">
+                <span class="text-emerald-500 font-black text-[10px] uppercase tracking-[0.3em]">MOMENTO 02</span>
+                <h2 class="text-3xl font-black leading-tight">Las 9 Dimensiones</h2>
+            </div>
+
+            <div class="space-y-8">
+                <div class="fruit-grid">
+                    <div class="fruit-item" onclick="selectFruit(0, this)">
+                        <span class="fruit-icon">❤️</span>
+                        <span class="fruit-label">Amor</span>
+                    </div>
+                    <div class="fruit-item" onclick="selectFruit(1, this)">
+                        <span class="fruit-icon">☀️</span>
+                        <span class="fruit-label">Gozo</span>
+                    </div>
+                    <div class="fruit-item" onclick="selectFruit(2, this)">
+                        <span class="fruit-icon">🕊️</span>
+                        <span class="fruit-label">Paz</span>
+                    </div>
+                    <div class="fruit-item" onclick="selectFruit(3, this)">
+                        <span class="fruit-icon">⏳</span>
+                        <span class="fruit-label">Paciencia</span>
+                    </div>
+                    <div class="fruit-item" onclick="selectFruit(4, this)">
+                        <span class="fruit-icon">🤝</span>
+                        <span class="fruit-label">Benignidad</span>
+                    </div>
+                    <div class="fruit-item" onclick="selectFruit(5, this)">
+                        <span class="fruit-icon">💎</span>
+                        <span class="fruit-label">Bondad</span>
+                    </div>
+                    <div class="fruit-item" onclick="selectFruit(6, this)">
+                        <span class="fruit-icon">⚓</span>
+                        <span class="fruit-label">Fe</span>
+                    </div>
+                    <div class="fruit-item" onclick="selectFruit(7, this)">
+                        <span class="fruit-icon">🍃</span>
+                        <span class="fruit-label">Mansedumbre</span>
+                    </div>
+                    <div class="fruit-item" onclick="selectFruit(8, this)">
+                        <span class="fruit-icon">🛡️</span>
+                        <span class="fruit-label">Templanza</span>
+                    </div>
+                </div>
+
+                <!-- Detalle del Fruto -->
+                <div id="fruitDetail" class="bg-white dark:bg-slate-900 rounded-[40px] p-8 border border-slate-100 dark:border-slate-800 shadow-xl min-h-[250px] flex flex-col justify-center transition-all duration-500">
+                    <div class="text-center space-y-4" id="fruitPlaceholder">
+                        <p class="text-slate-400 font-medium text-sm italic">Selecciona una dimensión arriba</p>
+                    </div>
+                    <div class="hidden space-y-6" id="fruitContent">
+                        <div class="flex items-center gap-4">
+                            <span class="text-4xl" id="detailIcon">❤️</span>
+                            <div>
+                                <h3 class="text-2xl font-black" id="detailTitle">Amor</h3>
+                                <p class="text-[10px] text-emerald-500 font-black uppercase tracking-widest" id="detailRef">1 Corintios 13:4-7</p>
+                            </div>
+                        </div>
+                        <p class="text-slate-600 dark:text-slate-400 text-justify" id="detailDesc"></p>
+                        <div class="bg-slate-50 dark:bg-slate-800/50 p-5 rounded-2xl italic bible-font text-sm border-l-4 border-emerald-500" id="detailVerse"></div>
+                    </div>
+                </div>
+
+                <button onclick="showMoment(3)" class="w-full bg-slate-900 text-white font-bold py-6 rounded-[28px] flex items-center justify-center gap-3 active:scale-95 transition-transform">
+                    ¿Cómo cultivarlo?
+                </button>
+            </div>
+        </section>
+
+        <!-- 6. MOMENTO 03: El Cultivo Diario -->
+        <section id="moment-3" class="moment-section">
+            <div class="mb-8">
+                <span class="text-emerald-500 font-black text-[10px] uppercase tracking-[0.3em]">MOMENTO 03</span>
+                <h2 class="text-3xl font-black leading-tight">El Cultivo Diario</h2>
+            </div>
+
+            <div class="space-y-8">
+                <div class="relative rounded-[40px] overflow-hidden p-8 bg-slate-900 text-white shadow-2xl">
+                    <div class="relative z-10 space-y-4">
+                        <h3 class="text-xl font-bold italic bible-font">"Vestíos del Señor Jesucristo"</h3>
+                        <p class="text-slate-400 text-sm leading-relaxed text-justify">
+                            La fructificación no ocurre por esfuerzo propio, sino por permanencia. Así como una rama da fruto porque está unida a la vid, nosotros damos fruto cuando nos unimos a Él cada día.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="space-y-4">
+                    <div class="space-y-3">
+                        <div class="flex gap-4 items-start p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800">
+                            <div class="w-8 h-8 rounded-full bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 flex-shrink-0 flex items-center justify-center font-black text-xs">1</div>
+                            <p class="text-sm font-medium text-slate-600 dark:text-slate-400"><span class="text-slate-900 dark:text-white font-bold">Identifica la carne:</span> Reconoce cuando una reacción no viene del Espíritu.</p>
+                        </div>
+                        <div class="flex gap-4 items-start p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800">
+                            <div class="w-8 h-8 rounded-full bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 flex-shrink-0 flex items-center justify-center font-black text-xs">2</div>
+                            <p class="text-sm font-medium text-slate-600 dark:text-slate-400"><span class="text-slate-900 dark:text-white font-bold">Niega el impulso:</span> No proveas para los deseos de la naturaleza pecaminosa.</p>
+                        </div>
+                        <div class="flex gap-4 items-start p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800">
+                            <div class="w-8 h-8 rounded-full bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 flex-shrink-0 flex items-center justify-center font-black text-xs">3</div>
+                            <p class="text-sm font-medium text-slate-600 dark:text-slate-400"><span class="text-slate-900 dark:text-white font-bold">Vístete de Él:</span> Pide al Espíritu que Su vida tome el lugar del impulso anterior.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="showMoment(4)" class="w-full bg-slate-900 text-white font-bold py-6 rounded-[28px] flex items-center justify-center gap-3 active:scale-95 transition-transform">
+                    Finalizar en Oración
+                </button>
+            </div>
+        </section>
+
+        <!-- 7. MOMENTO 04: Oración (incluye la Pregunta Final) -->
+        <section id="moment-4" class="moment-section">
+            <div class="mb-10 text-center">
+                <span class="text-emerald-500 font-black text-[10px] uppercase tracking-[0.3em]">MOMENTO 04</span>
+                <h2 class="text-3xl font-black leading-tight">Oración de Fructificación</h2>
+            </div>
+
+            <div class="relative min-h-[450px] rounded-[48px] overflow-hidden shadow-2xl border border-emerald-100 dark:border-emerald-900/30 bg-white dark:bg-slate-900 p-10 flex flex-col items-center justify-center text-center">
+                <div class="w-16 h-16 bg-emerald-50 dark:bg-emerald-900/20 rounded-full flex items-center justify-center mb-8">
+                    <svg class="w-8 h-8 text-emerald-500 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 21l-8.228-9.96a5 5 0 117.75-6.6l.478.572.478-.572a5 5 0 117.75 6.6L12 21z"></path></svg>
+                </div>
+
+                <div class="bible-font text-xl text-slate-800 dark:text-slate-200 italic leading-relaxed space-y-6 text-justify">
+                    <p>"Espíritu Santo, reconozco que solo en Ti puedo dar fruto. Hoy me rindo ante Tu presencia y Te pido que trabajes en mi carácter."</p>
+                    <p>"Que hoy, en cada palabra y acción, <span class="text-emerald-600 dark:text-emerald-400 font-bold">se me note</span> que Te pertenezco. Amén."</p>
+                </div>
+            </div>
+
+            <!-- Pregunta Final Impactante -->
+            <div class="mt-12 bg-slate-900 rounded-[40px] p-10 text-center space-y-6 shadow-2xl">
+                <h3 class="text-emerald-400 text-sm font-black uppercase tracking-[0.3em]">RETO FINAL</h3>
+                <p class="text-white text-xl font-bold bible-font italic">
+                    "Si hoy nos juzgaran solo por lo que hemos hecho en la última semana, sin permitirnos decir una sola palabra... ¿qué dirían nuestros frutos de nosotros?"
+                </p>
+            </div>
+
+            <div class="mt-16 pb-20 text-center">
+                <button class="w-full bg-emerald-600 text-white py-6 rounded-[30px] font-bold text-lg shadow-2xl active:scale-95 transition-transform" onclick="location.href='index.html'">
+                    Volver al Inicio
+                </button>
+                <p class="mt-8 text-[10px] font-black uppercase tracking-[0.4em] text-slate-400 opacity-60">La Casa de Juanita • Que se te Note</p>
+            </div>
+        </section>
+    </main>
+
+    <nav class="fixed bottom-0 left-0 right-0 glass border-t border-slate-100 dark:border-slate-800 z-50 safe-bottom">
+        <div class="max-w-md mx-auto flex justify-between px-6 py-4">
+            <button onclick="showMoment('intro')" id="nav-intro" class="nav-btn transition-colors text-emerald-600"><svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20"><path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011-1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z"></path></svg></button>
+            <button onclick="showMoment('story')" id="nav-story" class="nav-btn transition-colors text-slate-400"><svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20"><path d="M9 4.804A7.993 7.993 0 002 12a7.993 7.993 0 007 7.196V4.804zM11 19.196A7.993 7.993 0 0018 12a7.993 7.993 0 00-7-7.196v14.392z"></path></svg></button>
+            <button onclick="showMoment('scripture')" id="nav-scripture" class="nav-btn transition-colors text-slate-400"><svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM7 9a1 1 0 000 2h6a1 1 0 100-2H7z" clip-rule="evenodd"></path></svg></button>
+            <button onclick="showMoment(1)" id="nav-1" class="nav-btn transition-colors text-slate-400"><div class="w-6 h-6 flex items-center justify-center font-black text-xs bg-slate-100 dark:bg-slate-800 rounded-lg">1</div></button>
+            <button onclick="showMoment(2)" id="nav-2" class="nav-btn transition-colors text-slate-400"><div class="w-6 h-6 flex items-center justify-center font-black text-xs bg-slate-100 dark:bg-slate-800 rounded-lg">2</div></button>
+            <button onclick="showMoment(3)" id="nav-3" class="nav-btn transition-colors text-slate-400"><div class="w-6 h-6 flex items-center justify-center font-black text-xs bg-slate-100 dark:bg-slate-800 rounded-lg">3</div></button>
+            <button onclick="showMoment(4)" id="nav-4" class="nav-btn transition-colors text-slate-400"><div class="w-6 h-6 flex items-center justify-center font-black text-xs bg-slate-100 dark:bg-slate-800 rounded-lg">4</div></button>
+        </div>
+    </nav>
+
+    <script>
+        const fruitData = [
+            { title: "Amor", icon: "❤️", ref: "1 Corintios 13:4-7", desc: "La base de todo fruto. No es un sentimiento, es una decisión de entrega y sacrificio por el bienestar de otros.", verse: "«El amor es paciente, es bondadoso. El amor no es envidioso ni jactancioso...»" },
+            { title: "Gozo", icon: "☀️", ref: "Filipenses 4:4", desc: "Alegría profunda que no depende de las circunstancias externas, sino de la presencia constante de Dios.", verse: "«¡Alégrense siempre en el Señor! Repito: ¡Alégrense!»" },
+            { title: "Paz", icon: "🕊️", ref: "Romanos 8:6", desc: "Tranquilidad interna que sobrepasa todo entendimiento. Es el resultado de una mente gobernada por el Espíritu.", verse: "«...el ocuparse del Espíritu es vida y paz»." },
+            { title: "Paciencia", icon: "⏳", ref: "Salmo 37:7", desc: "Capacidad de esperar con confianza y sin quejas, confiando en los tiempos perfectos de Dios.", verse: "«Guarda silencio ante Jehová, y espera en él con paciencia»." },
+            { title: "Benignidad", icon: "🤝", ref: "Ef. 4:32", desc: "Inclinación a hacer el bien a los demás con dulzura y compasión, reflejando el trato de Dios con nosotros.", verse: "«Sean bondadosos y compasivos unos con otros...»" },
+            { title: "Bondad", icon: "💎", ref: "Gálatas 6:10", desc: "Integridad y rectitud de corazón puesta en acción. Es la excelencia moral que busca el bien común.", verse: "«Hagamos bien a todos según tengamos oportunidad...»" },
+            { title: "Fidelidad (Fe)", icon: "⚓", ref: "Apoc. 2:10", desc: "Lealtad y constancia. Ser una persona de palabra y confianza, firme en sus convicciones y compromisos.", verse: "«Sé fiel hasta la muerte, y yo te daré la corona de la vida»." },
+            { title: "Mansedumbre", icon: "🍃", ref: "Mateo 11:29", desc: "Poder bajo control. Es la suavidad de carácter que no reacciona con violencia, sino con gracia.", verse: "«Llevad mi yugo sobre vosotros, y aprended de mí, que soy manso...»" },
+            { title: "Dominio Propio", icon: "🛡️", ref: "2 Timoteo 1:7", desc: "Disciplina y control sobre los impulsos y pasiones del cuerpo y la mente.", verse: "«Porque no nos ha dado Dios espíritu de cobardía, sino de poder, de amor y de dominio propio»." }
+        ];
+
+        function selectFruit(index, el) {
+            document.querySelectorAll('.fruit-item').forEach(item => item.classList.remove('active'));
+            el.classList.add('active');
+            const data = fruitData[index];
+            document.getElementById('fruitPlaceholder').classList.add('hidden');
+            document.getElementById('fruitContent').classList.remove('hidden');
+            document.getElementById('detailIcon').innerText = data.icon;
+            document.getElementById('detailTitle').innerText = data.title;
+            document.getElementById('detailRef').innerText = data.ref;
+            document.getElementById('detailDesc').innerText = data.desc;
+            document.getElementById('detailVerse').innerText = data.verse;
+            document.getElementById('fruitDetail').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function showMoment(id) {
+            document.querySelectorAll('.moment-section').forEach(s => s.classList.remove('active'));
+            const target = document.getElementById(id === 'intro' ? 'moment-intro' : (id === 'story' ? 'moment-story' : (id === 'scripture' ? 'moment-scripture' : 'moment-' + id)));
+            if (target) {
+                target.classList.add('active');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+            const progressMap = { 'intro': 10, 'story': 25, 'scripture': 40, '1': 55, '2': 70, '3': 85, '4': 100 };
+            document.getElementById('progressBar').style.width = progressMap[id] + '%';
+            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.replace('text-emerald-600', 'text-slate-400'));
+            const activeBtn = document.getElementById('nav-' + id);
+            if (activeBtn) activeBtn.classList.replace('text-slate-400', 'text-emerald-600');
+        }
+
+        function setVersion(version) {
+            document.querySelectorAll('.version-content').forEach(el => {
+                el.innerText = version === 'RVR' ? el.getAttribute('data-rvr') : el.getAttribute('data-ntv');
+            });
+            document.querySelectorAll('.btn-rvr').forEach(btn => btn.className = `btn-rvr px-2 py-1 rounded-md transition-all ${version === 'RVR' ? 'bg-white shadow-sm text-emerald-700 dark:bg-slate-700 dark:text-emerald-300' : 'text-slate-400'}`);
+            document.querySelectorAll('.btn-ntv').forEach(btn => btn.className = `btn-ntv px-2 py-1 rounded-md transition-all ${version === 'NTV' ? 'bg-white shadow-sm text-emerald-700 dark:bg-slate-700 dark:text-emerald-300' : 'text-slate-400'}`);
+        }
+
+        function toggleTheme() {
+            document.body.classList.toggle('dark-mode');
+            const isDark = document.body.classList.contains('dark-mode');
+            document.getElementById('themeIcon').innerHTML = isDark 
+                ? '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 11H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m12.728 0l-.707-.707M6.343 6.343l-.707-.707M12 8a4 4 0 100 8 4 4 0 000-8z"></path>'
+                : '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>';
+        }
+
+        function toggleVerse(el) { el.classList.toggle('open'); }
+
+        async function openShare() {
+            const modal = document.getElementById('shareModal');
+            modal.classList.replace('hidden', 'flex');
+            await new Promise(r => setTimeout(r, 10));
+            document.getElementById('shareModalContent').classList.replace('scale-95', 'scale-100');
+            document.getElementById('shareModalContent').classList.replace('opacity-0', 'opacity-100');
+        }
+
+        async function closeShare() {
+            document.getElementById('shareModalContent').classList.replace('scale-100', 'scale-95');
+            document.getElementById('shareModalContent').classList.replace('opacity-100', 'opacity-0');
+            await new Promise(r => setTimeout(r, 200));
+            document.getElementById('shareModal').classList.replace('flex', 'hidden');
+        }
+
+        function shareTo(platform) {
+            const url = encodeURIComponent(window.location.href);
+            const text = encodeURIComponent("¡Descubre el fruto que se nota! ✨");
+            let shareUrl = '';
+            switch(platform) {
+                case 'whatsapp': shareUrl = `https://wa.me/?text=${text}%20${url}`; break;
+                case 'facebook': shareUrl = `https://www.facebook.com/sharer/sharer.php?u=${url}`; break;
+            }
+            if (shareUrl) window.open(shareUrl, '_blank');
+            closeShare();
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            setVersion('RVR');
+        });
+    </script>
+    
+    <!-- Share Modal -->
+    <div id="shareModal" class="fixed inset-0 z-[100] hidden items-center justify-center p-6 bg-slate-900/60 backdrop-blur-md">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-xs rounded-[40px] p-8 shadow-2xl scale-95 opacity-0 transition-all duration-300" id="shareModalContent">
+            <div class="flex justify-between items-center mb-8">
+                <h3 class="text-2xl font-black tracking-tight">Compartir</h3>
+                <button onclick="closeShare()" class="p-2 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-500"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"></path></svg></button>
+            </div>
+            <div class="grid grid-cols-1 gap-3">
+                <button onclick="shareTo('whatsapp')" class="flex items-center gap-4 p-4 rounded-3xl bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-bold">WhatsApp</button>
+                <button onclick="shareTo('facebook')" class="flex items-center gap-4 p-4 rounded-3xl bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 font-bold">Facebook</button>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
